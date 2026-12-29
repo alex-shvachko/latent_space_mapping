@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Off-grid: latent space</title>
+<style>
+:root{color-scheme:dark;--bg:#000;--card:#1c1c1e;--text:#f5f5f7;--dim:#86868b;--line:rgba(255,255,255,.1);--glass:rgba(30,30,32,.68);--ease:cubic-bezier(.28,.11,.32,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:17px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+h1,h2,h3{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;letter-spacing:-.025em;line-height:1.08}
+h1{padding-bottom:.1em;font-size:clamp(44px,8vw,88px);font-weight:700;background:linear-gradient(180deg,#fff 40%,#8e8e93);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:clamp(32px,5vw,52px);font-weight:700}
+h3{font-size:22px;font-weight:600}
+header,section{max-width:1200px;margin:auto;padding:0 24px}
+header{text-align:center;padding-top:48px;padding-bottom:32px}
+header p,.lead{color:var(--dim);font-size:clamp(18px,2.2vw,23px);max-width:680px;margin:14px auto 0}
+section{padding-top:110px}
+section>h2,section>.lead{text-align:center}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:3px solid #0a84ff;outline-offset:2px}
+.stage{position:relative;height:min(78vh,760px);min-height:460px;max-width:1400px;margin:0 auto;border-radius:28px;overflow:hidden;background:radial-gradient(120% 90% at 50% 40%,#17171b,#050506)}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.glass{background:var(--glass);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--line)}
+.seg{position:absolute;top:18px;left:50%;transform:translateX(-50%);display:flex;padding:3px;border-radius:99px;white-space:nowrap;z-index:3}
+.seg button{padding:6px 18px;border-radius:99px;font-size:14px;transition:background .3s var(--ease),color .3s}
+.seg button[aria-pressed=true]{background:#f5f5f7;color:#000;font-weight:600}
+.chips{position:absolute;bottom:16px;left:12px;right:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;z-index:3}
+.chip{display:flex;align-items:center;gap:8px;padding:7px 14px;border-radius:99px;font-size:14px}
+.chip i,.tag i{width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+.chip[aria-pressed=true]{background:#f5f5f7;color:#000}
+.tag{position:absolute;left:0;top:0;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;white-space:nowrap;pointer-events:none;text-shadow:0 1px 8px #000,0 0 3px #000;z-index:2}
+.panel{position:absolute;top:70px;right:16px;bottom:70px;width:320px;border-radius:22px;padding:14px;overflow:auto;z-index:4;transition:transform .45s var(--ease),opacity .3s}
+.panel.off{transform:translateX(24px);opacity:0;pointer-events:none}
+.panel img{width:100%;border-radius:14px;display:block;aspect-ratio:1}
+.panel h3{margin:14px 4px 4px}
+.panel p{font-size:14px;color:#c7c7cc;margin:0 4px 12px}
+.panel .close{position:absolute;top:22px;right:22px;width:30px;height:30px;border-radius:50%}
+.bar{display:grid;grid-template-columns:72px 1fr 34px;align-items:center;gap:10px;font-size:13px;margin:5px 4px;color:var(--dim)}
+.bar span{height:6px;border-radius:9px;background:rgba(255,255,255,.09);overflow:hidden}
+.bar span b{display:block;height:100%;border-radius:9px;background:#f5f5f7}
+.hint{text-align:center;color:var(--dim);font-size:14px;margin-top:14px}
+.cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));margin-top:44px}
+.card{background:var(--card);border-radius:22px;padding:26px;overflow:hidden}
+.card p{color:var(--dim);font-size:15px;margin-top:8px}
+.num{font-size:13px;font-weight:600;color:#0a84ff;margin-bottom:8px}
+.cards.four{grid-template-columns:repeat(4,1fr)}@media(max-width:1100px){.cards.four{grid-template-columns:repeat(2,1fr)}}@media(max-width:600px){.cards.four{grid-template-columns:1fr}}
+.art{height:120px;margin-bottom:18px;display:flex;align-items:center;justify-content:center;gap:8px}
+.art svg{width:100%;height:100%}
+.art img{width:31%;border-radius:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:16px}
+.big{font-size:56px;font-weight:700;letter-spacing:-.04em;line-height:1}
+.big small{font-size:22px;color:var(--dim);font-weight:500;letter-spacing:-.01em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:40px}
+.grid button{padding:0;border-radius:18px;overflow:hidden;aspect-ratio:1;transition:transform .35s var(--ease)}
+.grid button:hover{transform:scale(1.035)}
+.grid img{width:100%;height:100%;display:block}
+.fine{color:var(--dim);font-size:13px;text-align:center;max-width:760px;margin:70px auto;padding:0 24px}
+@media(max-width:760px){.panel{top:auto;left:10px;right:10px;bottom:10px;width:auto;max-height:70%}.panel.off{transform:translateY(24px)}.tag{font-size:11px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Off-grid</h1>
+  <p id="sub"></p>
+</header>
+
+<div class="stage" id="stage">
+  <div class="seg glass" role="group" aria-label="Map layout">
+    <button id="m-looks" aria-pressed="true">By appearance</button>
+    <button id="m-knobs" aria-pressed="false">By settings</button>
+  </div>
+  <aside class="panel glass off" id="panel" aria-live="polite">
+    <button class="close glass" id="close" aria-label="Close">&#10005;</button>
+    <img id="p-img" alt="Selected generated image">
+    <h3 id="p-title"></h3><p id="p-text"></p><div id="p-bars"></div><p id="p-meta" style="margin-top:12px"></p>
+  </aside>
+  <div class="chips" id="chips"></div>
+</div>
+<p class="hint">Drag to turn. Scroll or pinch to zoom. Select a picture or an area.</p>
+
+<section>
+  <h2>Reading the map.</h2>
+  <p class="lead">A latent space is the space of numbers a model turns into pictures. It has far more directions than anyone can draw, so this is a shadow of it.</p>
+  <div class="cards" id="areacards"></div>
+  <div class="cards">
+    <div class="card"><h3>By appearance</h3><p>A vision model (DINOv2) measures how alike two pictures look. Look-alikes sit together. This 3D view keeps <b id="v-looks"></b> of that variation.</p></div>
+    <div class="card"><h3>By settings</h3><p>The same pictures, placed by the 8 knobs that made them. It keeps <b id="v-knobs"></b> of the variation. Noise seed also matters and is not shown.</p></div>
+    <div class="card"><h3>The fine print</h3><p>The axes have no names, and distance from the centre is compressed to keep pictures readable. The coloured areas are five groups found by appearance. Claude named them after looking.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>How it was made.</h2>
+  <p class="lead">Stable Diffusion 1.5, running on a home graphics card. The model was never retrained. Only the numbers fed into it moved.</p>
+  <div class="cards four">
+    <div class="card"><div class="art"><svg viewBox="0 0 200 100" fill="none" stroke="#f5f5f7" stroke-width="3" stroke-linecap="round" aria-hidden="true"><g stroke="#3a3a3c"><path d="M20 20H180M20 50H180M20 80H180"/></g><g fill="#f5f5f7" stroke="none"><circle cx="65" cy="20" r="8"/><circle cx="140" cy="50" r="8"/><circle cx="95" cy="80" r="8"/></g></svg></div>
+      <div class="num">1 · CONTROL</div><h3>Eight knobs, no prompt writing</h3><p>Six mix the pull of the words chrome, filigree, fractal, liquid, geometry and ornament. One sets how hard to pull. One mirrors the starting noise.</p></div>
+    <div class="card"><div class="art"><svg viewBox="0 0 200 100" id="dots" aria-hidden="true"></svg></div>
+      <div class="num">2 · EXPLORE</div><h3>64 points, evenly spread</h3><p>Each setting becomes a picture. An automatic judge scores it and throws out blanks, noise and everyday objects.</p></div>
+    <div class="card"><div class="art"><svg viewBox="0 0 200 100" fill="none" aria-hidden="true"><path d="M10 80C45 80 55 25 90 35S135 75 160 30 185 20 192 22" stroke="#0a84ff" stroke-width="3"/><g fill="#f5f5f7"><circle cx="45" cy="62" r="5"/><circle cx="90" cy="35" r="5"/><circle cx="130" cy="61" r="5"/><circle cx="160" cy="30" r="8" fill="#30d158"/></g></svg></div>
+      <div class="num">3 · LEARN</div><h3>Guess where beauty is</h3><p>A small predictor learns which settings score well and proposes 16 new ones, six rounds in a row, while still trying a few wild cards.</p></div>
+    <div class="card"><div class="art" id="winners"></div>
+      <div class="num">4 · CHOOSE</div><h3>Picked by eye</h3><p>The best settings were varied with new noise. Claude then picked the final pictures by looking at them, not by score.</p></div>
+  </div>
+  <div class="stats">
+    <div class="card"><div class="big" id="s-same"></div><p>Share of good pictures: guided search versus random search, on the same starting noise.</p></div>
+    <div class="card"><div class="big" id="s-fresh"></div><p>The same settings on new noise. Most of the lead disappears, and the test was small, so treat the guided advantage as unproven.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>The collection.</h2>
+  <p class="lead">Select one to find it on the map.</p>
+  <div class="grid" id="grid"></div>
+</section>
+<p class="fine">Made locally with Stable Diffusion 1.5, DPM-Solver++ at 20 steps, 512×512. Scored with CLIP and DINOv2. “Good” means the automatic score liked it.</p>
+
+<script>/*THREE*/</script>
+<script>
+const D=/*DATA*/null, P=D.points, A=D.areas, $=id=>document.getElementById(id);
+const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html)e.innerHTML=html;return e};
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+$('sub').textContent=P.length+' forms from inside an image model, steered by blending six words.';
+$('v-looks').textContent=D.var.looks+'%';$('v-knobs').textContent=D.var.knobs+'%';
+$('s-same').innerHTML=D.share.active+'% <small>vs '+D.share.random+'%</small>';
+$('s-fresh').innerHTML=D.share.fa+'% <small>vs '+D.share.fr+'%</small>';
+for(let y=0;y<4;y++)for(let x=0;x<8;x++){const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  c.setAttribute('cx',16+x*24+(y%2)*8);c.setAttribute('cy',14+y*24);c.setAttribute('r',4);c.setAttribute('fill',(x*3+y*5)%7?'#48484a':'#30d158');$('dots').appendChild(c)}
+[0,Math.floor(P.length/3),Math.floor(2*P.length/3)].forEach(i=>{const im=el('img');im.src=P[i].img;im.alt='';$('winners').appendChild(im)});
+
+/* scene */
+const stage=$('stage'), R=new THREE.WebGLRenderer({antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));stage.prepend(R.domElement);
+const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(40,1,.1,100), world=new THREE.Group();scene.add(world);
+
+function canvasTex(size,paint){const c=document.createElement('canvas');c.width=c.height=size;paint(c.getContext('2d'),size);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+const glow=canvasTex(256,(g,s)=>{const r=g.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);
+  r.addColorStop(0,'rgba(255,255,255,.55)');r.addColorStop(.55,'rgba(255,255,255,.2)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,s,s)});
+
+const sprites=P.map((p,i)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,opacity:0}));
+  const im=new Image();im.onload=()=>{s.material.map=canvasTex(256,g=>{g.beginPath();g.arc(128,128,124,0,7);g.save();g.clip();g.drawImage(im,0,0,256,256);g.restore();
+    g.lineWidth=6;g.strokeStyle=A[p.area].color;g.stroke()});s.material.opacity=1;s.material.needsUpdate=true};im.src=p.img;
+  s.userData={i,size:.25};s.position.fromArray(p.looks).multiplyScalar(1.25);world.add(s);return s});
+
+const clouds=A.map(a=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,color:a.color,transparent:true,opacity:.5,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending}));
+  s.renderOrder=-1;world.add(s);return s});
+const tags=A.map(a=>{const t=el('div','tag','<i></i>'+a.name);t.style.setProperty('--c',a.color);stage.appendChild(t);return t});
+
+/* faint dust and a floor ring give depth */
+const dust=new Float32Array(900);for(let i=0;i<900;i++)dust[i]=(Math.random()-.5)*7;
+const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.BufferAttribute(dust,3));
+world.add(new THREE.Points(dg,new THREE.PointsMaterial({color:0x8e8e93,size:.012,transparent:true,opacity:.6})));
+for(const r of[.6,1.2,1.8]){const pts=new THREE.EllipseCurve(0,0,r,r).getPoints(128);
+  const ring=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.07}));
+  ring.rotation.x=Math.PI/2;ring.position.y=-1.15;world.add(ring)}
+
+let mode='looks', yaw=.5, pitch=.25, dist=4.4, goal={yaw:null,pitch:null,dist:4.4}, sel=-1, focus=-1, idle=true;
+const target=new THREE.Vector3(), aim=new THREE.Vector3(), tmp=new THREE.Vector3();
+
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(stage);resize();
+
+function areaShape(k){const m=sprites.filter((s,i)=>P[i].area===k), c=new THREE.Vector3();m.forEach(s=>c.add(s.position));c.divideScalar(m.length||1);
+  const r=Math.sqrt(m.reduce((t,s)=>t+s.position.distanceToSquared(c),0)/(m.length||1));return[c,Math.min(Math.max(r*3,.55),1.7)]}
+
+function tick(){
+  P.forEach((p,i)=>{const s=sprites[i];tmp.fromArray(p[mode]).multiplyScalar(1.25);s.position.lerp(tmp,calm?1:.08);
+    const want=i===sel?.5:.25;s.userData.size+=(want-s.userData.size)*.14;s.scale.setScalar(s.userData.size);
+    if(s.material.map){const dim=focus>=0&&p.area!==focus&&i!==sel;s.material.opacity+=((dim?.14:1)-s.material.opacity)*.15}});
+  if(goal.yaw!==null){yaw+=(goal.yaw-yaw)*.08;pitch+=(goal.pitch-pitch)*.08;if(Math.abs(goal.yaw-yaw)<.003)goal.yaw=null}
+  else if(idle&&!calm&&sel<0)yaw+=.0012;
+  dist+=(goal.dist-dist)*.08;target.lerp(aim,.08);
+  const wide=stage.clientWidth>760, fit=Math.max(1,1.1/cam.aspect);
+  cam.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(dist*fit).add(target);cam.lookAt(target);
+  if(sel>=0&&wide)cam.setViewOffset(stage.clientWidth,stage.clientHeight,160,0,stage.clientWidth,stage.clientHeight);else cam.clearViewOffset();
+  cam.updateMatrixWorld();
+  A.forEach((a,k)=>{const[c,r]=areaShape(k);clouds[k].position.copy(c);clouds[k].scale.setScalar(r);
+    clouds[k].material.opacity=(mode==='looks'?.5:.22)*(focus<0||focus===k?1:.25);
+    tmp.copy(c).add(world.position);tmp.y+=r*.28;tmp.project(cam);const t=tags[k];
+    t.style.transform=`translate(-50%,-50%) translate(${(tmp.x+1)/2*stage.clientWidth}px,${(1-tmp.y)/2*stage.clientHeight}px)`;
+    t.style.opacity=tmp.z<1&&(focus<0||focus===k)?1:0});
+  R.render(scene,cam);requestAnimationFrame(tick)}
+
+/* interaction */
+function select(i){sel=i;const open=i>=0;$('panel').classList.toggle('off',!open);$('chips').style.right=open&&stage.clientWidth>760?'350px':'12px';
+  if(!open){aim.set(0,0,0);goal.dist=4.4;return}
+  const p=P[i];$('p-img').src=p.img;$('p-title').textContent=p.title;$('p-text').textContent=p.text;
+  $('p-bars').innerHTML=p.mix.map(([w,v])=>`<div class="bar">${w}<span><b style="width:${v}%"></b></span>${v}%</div>`).join('');
+  $('p-meta').textContent=`${A[p.area].name} · angle ${p.angle}° · mirror ${p.mirror} · seed ${p.seed}`;
+  aim.fromArray(p[mode]).multiplyScalar(1.25);goal.dist=3.2;idle=false}
+function setFocus(k){focus=focus===k?-1:k;select(-1);[...$('chips').children].forEach((c,i)=>c.setAttribute('aria-pressed',i===focus));
+  if(focus<0)return;const[c]=areaShape(focus);aim.copy(c);goal.dist=3.4;idle=false}
+A.forEach((a,k)=>{const b=el('button','chip glass','<i></i>'+a.name);b.style.setProperty('--c',a.color);b.setAttribute('aria-pressed',false);b.onclick=()=>setFocus(k);$('chips').appendChild(b);
+  const card=el('div','card',`<div class="art"></div><h3>${a.name}</h3><p>${a.about}</p>`);
+  P.filter(p=>p.area===k).slice(0,3).forEach(p=>{const im=el('img');im.src=p.img;im.alt='';card.firstChild.appendChild(im)});$('areacards').appendChild(card)});
+for(const m of['looks','knobs'])$('m-'+m).onclick=()=>{mode=m;for(const n of['looks','knobs'])$('m-'+n).setAttribute('aria-pressed',n===m);select(-1);if(focus>=0)setFocus(focus)};
+$('close').onclick=()=>select(-1);addEventListener('keydown',e=>e.key==='Escape'&&select(-1));
+P.forEach((p,i)=>{const b=el('button'),im=el('img');im.src=p.img;im.alt=p.title;b.appendChild(im);
+  b.onclick=()=>{if(focus>=0)setFocus(focus);select(i);stage.scrollIntoView({block:'center'})};$('grid').appendChild(b)});
+
+const cv=R.domElement, ray=new THREE.Raycaster(), pointers=new Map();let moved=0,pinch=0;
+cv.onpointerdown=e=>{pointers.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId);moved=0;goal.yaw=null;idle=false};
+cv.onpointermove=e=>{const last=pointers.get(e.pointerId);if(!last)return;const dx=e.clientX-last[0],dy=e.clientY-last[1];pointers.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
+  if(pointers.size===2){const[a,b]=[...pointers.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)goal.dist=Math.max(2,Math.min(9,goal.dist*pinch/d));pinch=d;return}
+  yaw-=dx*.006;pitch=Math.max(-1.3,Math.min(1.3,pitch+dy*.006))};
+cv.onpointerup=cv.onpointercancel=e=>{pointers.delete(e.pointerId);pinch=0;if(moved>6||e.type!=='pointerup')return;const b=cv.getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),cam);
+  const hit=ray.intersectObjects(sprites)[0];select(hit?hit.object.userData.i:-1)};
+/* plain wheel scrolls the page until the map has been touched */
+cv.addEventListener('wheel',e=>{if(idle)return;e.preventDefault();goal.dist=Math.max(2,Math.min(9,goal.dist*Math.exp(e.deltaY*.001)))},{passive:false});
+tick();
+</script>
+</body>
+</html>
