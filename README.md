@@ -3,7 +3,9 @@
 A home project: looking for pictures in Stable Diffusion 1.5 that sit **between** the things it learned to draw.
 No prompts, no fine-tuning, one old GTX 1070 (8 GB).
 
-![3D map of the border search](docs/map.jpg)
+[![3D map of the border search](docs/map.jpg)](https://alex-shvachko.github.io/latent_space_mapping/borders/map.html)
+
+**[Open the 3D map](https://alex-shvachko.github.io/latent_space_mapping/borders/map.html)**
 
 ## Between
 
@@ -73,11 +75,13 @@ became 47% against 42%, so most of the lead did not carry over. One run, small n
 
 ## See it
 
-The data is included, so nothing needs to be generated. Download the repo and open in a browser:
+In the browser, nothing to install:
 
-- `borders/map.html` - the border search in 3D
-- `gallery/latent_space.html` - the chrome and ornament map
-- `gallery/index.html` - the 50 picks
+- [The border search in 3D](https://alex-shvachko.github.io/latent_space_mapping/borders/map.html) (15 MB)
+- [The chrome and ornament map](https://alex-shvachko.github.io/latent_space_mapping/gallery/latent_space.html)
+- [The 50 picks](https://alex-shvachko.github.io/latent_space_mapping/gallery/index.html)
+
+The same files are in `borders/` and `gallery/`, so a download works offline.
 
 ## Run it
 
