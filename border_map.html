@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Off-grid: between</title>
+<style>
+:root{color-scheme:dark;--text:#f5f5f7;--dim:#86868b;--card:#1c1c1e;--line:rgba(255,255,255,.1);--glass:rgba(30,30,32,.7);--ease:cubic-bezier(.28,.11,.32,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:var(--text);font:17px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.1}
+h1{font-size:clamp(44px,8vw,88px);padding-bottom:.1em;background:linear-gradient(180deg,#fff 40%,#8e8e93);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:clamp(30px,4.6vw,48px)}h3{font-size:20px}
+header,section{max-width:1200px;margin:auto;padding:0 24px;text-align:center}
+header{padding-top:44px;padding-bottom:28px}section{padding-top:100px}
+.lead{color:var(--dim);font-size:clamp(17px,2vw,21px);max-width:700px;margin:14px auto 0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible{outline:3px solid #0a84ff;outline-offset:2px}
+.stage{position:relative;height:min(80vh,780px);min-height:480px;max-width:1400px;margin:auto;border-radius:28px;overflow:hidden;background:radial-gradient(120% 90% at 50% 40%,#17171b,#050506)}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.glass{background:var(--glass);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--line)}
+.seg{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;padding:3px;border-radius:99px;white-space:nowrap;z-index:3}
+.seg button{padding:6px 16px;border-radius:99px;font-size:14px}
+.seg button[aria-pressed=true]{background:#f5f5f7;color:#000;font-weight:600}
+.seg button:disabled{opacity:.35;cursor:default}
+.legend{position:absolute;left:16px;bottom:14px;font-size:13px;color:var(--dim);display:flex;gap:16px;flex-wrap:wrap;z-index:2;pointer-events:none}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:6px}
+.tag{position:absolute;left:0;top:0;font-size:12px;color:#c7c7cc;white-space:nowrap;pointer-events:none;text-shadow:0 0 4px #000,0 1px 8px #000}
+.panel{position:absolute;top:66px;right:14px;bottom:14px;width:330px;border-radius:22px;padding:14px;overflow:auto;z-index:4;text-align:left;transition:transform .45s var(--ease),opacity .3s}
+.panel.off{transform:translateX(24px);opacity:0;pointer-events:none}
+.panel>img{width:100%;border-radius:14px;display:block}
+.panel h3{margin:12px 4px 4px}.panel p{font-size:14px;color:#c7c7cc;margin:0 4px 10px}
+.panel .close{position:absolute;top:22px;right:22px;width:30px;height:30px;border-radius:50%}
+.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.strip button{position:relative;border-radius:10px;overflow:hidden;border:2px solid transparent}
+.strip button[aria-current=true]{border-color:#fff}
+.strip img{display:block;width:100%}
+.strip span{position:absolute;left:0;right:0;bottom:0;font-size:11px;background:rgba(0,0,0,.65);text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:36px}
+.grid button{border-radius:16px;overflow:hidden;transition:transform .35s var(--ease)}
+.grid button:hover{transform:scale(1.035)}
+.grid img{width:100%;display:block}
+.cards{display:grid;gap:16px;grid-template-columns:repeat(4,1fr);margin-top:36px;text-align:left}
+@media(max-width:1000px){.cards{grid-template-columns:repeat(2,1fr)}}@media(max-width:600px){.cards{grid-template-columns:1fr}}
+.card{background:var(--card);border-radius:22px;padding:24px}.card p{color:var(--dim);font-size:15px;margin-top:8px}
+.num{font-size:13px;font-weight:600;color:#0a84ff;margin-bottom:8px}
+.row{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin-top:10px}
+@media(max-width:800px){.row{grid-template-columns:repeat(4,1fr)}}
+.bend{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}.bend img{width:100%;border-radius:10px;display:block}.bend span{font-size:12px;color:var(--dim)}
+.row img{width:100%;border-radius:12px;display:block}
+.label{margin-top:30px;text-align:left;font-weight:600}.label small{color:var(--dim);font-weight:400}
+.fine{color:var(--dim);font-size:13px;text-align:center;max-width:760px;margin:80px auto 60px;padding:0 24px}
+@media(max-width:760px){.panel{top:auto;left:10px;right:10px;width:auto;max-height:72%}.panel.off{transform:translateY(24px)}.legend{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>Between</h1><p class="lead" id="sub"></p></header>
+
+<div class="stage" id="stage">
+  <div class="seg glass" role="group" aria-label="Search level" id="seg"></div>
+  <aside class="panel glass off" id="panel" aria-live="polite">
+    <button class="close glass" id="close" aria-label="Close">&#10005;</button>
+    <img id="p-img" alt="Selected picture"><h3 id="p-title"></h3><p id="p-text"></p><div class="strip" id="strip"></div>
+  </aside>
+  <div class="legend"><span><i style="--c:#fff"></i>trained area</span><span><i style="--c:#64d2ff"></i>level 1</span><span><i style="--c:#bf5af2"></i>level 2</span><span><i style="--c:#ff9f0a"></i>level 3</span><span>Higher = harder to name</span></div>
+</div>
+<p class="lead" style="font-size:14px">Drag to turn, scroll to zoom. Select a picture to see the whole walk it sits on.</p>
+
+<section>
+  <h2>Hardest to name.</h2>
+  <p class="lead">One per walk, ranked by the automatic score. The score agrees only moderately with judging by eye, so expect some ordinary pictures here.</p>
+  <div class="grid" id="hardest"></div>
+</section>
+
+<section>
+  <h2>Borders against plain samples.</h2>
+  <p class="lead">Both rows were drawn at random, not picked. All the pictures on this page came from the empty prompt. The eye counts are from two shuffled tests, judged by Claude, not by a second person.</p>
+  <p class="lead" id="repeat"></p>
+  <p class="label">At a border <small id="s-b"></small></p><div class="row" id="r-b"></div>
+  <p class="label">Plain samples <small id="s-p"></small></p><div class="row" id="r-p"></div>
+</section>
+
+<section id="bendsec">
+  <h2>Bending.</h2>
+  <p class="lead" id="bendtext"></p>
+  <div id="bend"></div>
+</section>
+
+<section>
+  <h2>How it works.</h2>
+  <p class="lead">No words go in. The model is not retrained.</p>
+  <div class="cards">
+    <div class="card"><div class="num">1 · AREAS</div><h3>Let it dream</h3><p>Each patch of starting noise lands in something the model learned: a car, a street, a wedding. 24 of these are the trained areas.</p></div>
+    <div class="card"><div class="num">2 · WALK</div><h3>Go from one to another</h3><p>The noise is blended step by step between two very different pictures. Somewhere along the way the picture flips.</p></div>
+    <div class="card"><div class="num">3 · CLOSE IN</div><h3>Find the border</h3><p>The step is halved four times at the biggest change. The picture there belongs to neither side.</p></div>
+    <div class="card"><div class="num">4 · AGAIN</div><h3>Between the betweens</h3><p>The hardest-to-name pictures become new starting points, and the walk repeats between them.</p></div>
+  </div>
+</section>
+<p class="fine">A border is still made of ordinary starting noise, so a random try could land there, only rarely. CLIP is used only to judge whether a picture has a name. Height and floor position are a drawing of the search, not the true shape of latent space. Stable Diffusion 1.5, 20 steps, 512×512, no guidance.</p>
+
+<script>/*THREE*/</script>
+<script>
+const D=/*DATA*/null, P=D.points, W=D.walks, $=id=>document.getElementById(id);
+const el=(tag,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;return e};
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const COL=['#ffffff','#64d2ff','#bf5af2','#ff9f0a'];
+const C=D.counts, walked=C['1']+C['2']+C['3'];
+$('sub').textContent=`${walked} pictures from the gaps between ${C['0']} things the model knows. No words went in.`;
+$('repeat').textContent=`The catch: borders repeat themselves. At level 3, the ${D.scenes[1]} borders hold only ${D.scenes[0]} different scenes.`;
+$('bendtext').textContent='Pushing the model\u2019s inner activity keeps a picture\u2019s layout and changes what the things in it are. But the direction hardly matters: removing that inner layer altogether gives much the same result. It loosens pictures more than it leads somewhere new.';
+$('s-b').textContent=`no clear name: ${D.eye.border[0]} of ${D.eye.border[1]} by eye, ${D.score.border}% by score`;
+$('s-p').textContent=`no clear name: ${D.eye.plain[0]} of ${D.eye.plain[1]} by eye, ${D.score.plain}% by score`;
+
+const stage=$('stage'), R=new THREE.WebGLRenderer({antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));stage.prepend(R.domElement);
+const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(40,1,.1,100);
+
+const onMap=new Set(W.flatMap(w=>w.ids));P.forEach((p,i)=>{if(p.lv===0)onMap.add(i)});
+const borderSet=new Set(W.map(w=>w.border));
+const sprites=[...onMap].map(i=>{const p=P[i], s=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,opacity:0}));
+  const size=p.lv===0?.3:borderSet.has(i)?.17:.11;
+  const im=new Image();im.onload=()=>{const c=el('canvas');c.width=c.height=128;const g=c.getContext('2d');
+    g.save();g.beginPath();g.arc(64,64,60,0,7);g.clip();g.drawImage(im,0,0,128,128);g.restore();
+    g.lineWidth=p.lv===0?8:6;g.strokeStyle=COL[p.lv];g.beginPath();g.arc(64,64,61,0,7);g.stroke();
+    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;s.material.map=t;s.material.opacity=1;s.material.needsUpdate=true};
+  im.src=p.img;s.position.fromArray(p.p);s.userData={i,size};s.scale.setScalar(size);scene.add(s);return s});
+const lines=W.map(w=>{const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(w.ids.map(i=>new THREE.Vector3().fromArray(P[i].p))),
+  new THREE.LineBasicMaterial({color:COL[w.lv],transparent:true,opacity:.22}));scene.add(l);return l});
+for(const r of[1.2,2.4,3.5]){const ring=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(new THREE.EllipseCurve(0,0,r,r).getPoints(128)),
+  new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.07}));ring.rotation.x=Math.PI/2;scene.add(ring)}
+const tags=P.map((p,i)=>i).filter(i=>P[i].lv===0).map(i=>{const t=el('div','tag');t.textContent=P[i].name;stage.appendChild(t);return[i,t]});
+
+let level=0, sel=-1, walk=-1, yaw=.6, pitch=.5, dist=9.6, goal=9.6, idle=true;
+const aim=new THREE.Vector3(0,.8,0), target=aim.clone(), tmp=new THREE.Vector3();
+const shownWalk=k=>level===0||W[k].lv===level;
+function visible(i){if(level===0)return true;return W.some((w,k)=>shownWalk(k)&&w.ids.includes(i))}
+let vis=new Set(onMap);
+function refresh(){vis=new Set([...onMap].filter(visible));
+  lines.forEach((l,k)=>{l.visible=shownWalk(k);l.material.opacity=walk<0?.22:k===walk?1:.05});
+  const inWalk=walk>=0?new Set(W[walk].ids):null;
+  sprites.forEach(s=>{const i=s.userData.i;s.visible=vis.has(i);s.userData.dim=inWalk&&!inWalk.has(i)?.12:1})}
+const levels=[...new Set(W.map(w=>w.lv))];
+[['All',0],['Level 1',1],['Level 2',2],['Level 3',3]].forEach(([name,lv])=>{const b=el('button');b.textContent=name;
+  b.setAttribute('aria-pressed',lv===0);b.disabled=lv>0&&!levels.includes(lv);
+  b.onclick=()=>{level=lv;[...$('seg').children].forEach(c=>c.setAttribute('aria-pressed',c===b));select(-1)};$('seg').appendChild(b)});
+
+function walkOf(i){let k=W.findIndex(w=>w.border===i);if(k<0)k=W.findIndex(w=>w.ids.slice(1,-1).includes(i));
+  if(k<0)k=W.findIndex(w=>w.ids.includes(i));return k}
+function select(i,keep){sel=i;walk=i<0?-1:(keep??walkOf(i));$('panel').classList.toggle('off',i<0);
+  if(i<0){aim.set(0,.8,0);goal=9.6;refresh();return}
+  if(level&&walk>=0&&W[walk].lv!==level){level=0;[...$('seg').children].forEach((c,n)=>c.setAttribute('aria-pressed',n===0))}
+  const p=P[i];$('p-img').src=p.img;
+  $('p-title').textContent=p.lv===0?'Trained area':borderSet.has(i)?'At a border':'On a walk';
+  const how=p.named<-.9?'hard to name':p.named<-.3?'somewhat hard to name':'easy to name';
+  $('p-text').textContent=(p.lv===0?'Plain noise, no words. ':`Level ${p.lv}, ${Math.round(p.t*100)}% of the way along. `)+`The score calls it ${how}. The closest everyday word is “${p.name}”.`;
+  const strip=$('strip');strip.textContent='';
+  if(walk>=0)W[walk].ids.forEach((j,n)=>{const b=el('button'),im=el('img'),s=el('span'),q=P[j],end=n===0||n===W[walk].ids.length-1;
+    im.src=q.img;im.alt='';s.textContent=end?(n?'to':'from'):(j===W[walk].border?'border':Math.round(q.t*100)+'%');
+    b.setAttribute('aria-current',j===i);b.append(im,s);b.onclick=()=>select(j,walk);strip.appendChild(b)});
+  aim.fromArray(p.p);goal=4;idle=false;refresh()}
+$('close').onclick=()=>select(-1);addEventListener('keydown',e=>e.key==='Escape'&&select(-1));
+
+const card=(i,into,click)=>{const node=el(click?'button':'span'),im=el('img');im.src=P[i].img;im.alt=P[i].name;node.appendChild(im);
+  if(click)node.onclick=()=>{select(i);stage.scrollIntoView({block:'center'})};$(into).appendChild(node)};
+D.hardest.forEach(i=>card(i,'hardest',true));D.borders.forEach(i=>card(i,'r-b'));D.plain.forEach(i=>card(i,'r-p'));
+
+$('bendsec').hidden=!D.bend.length;
+['original','push A, one way','push A, other way','push B','middle removed'].reduce((row,name)=>{const s=el('span');s.textContent=name;row.appendChild(s);return row},$('bend').appendChild(el('div','bend')));
+let group='';D.bend.forEach(r=>{if(r.kind!==group){group=r.kind;const l=el('p','label');l.textContent=r.kind==='border'?'Six strange borders':'Six plain samples';$('bend').appendChild(l)}
+  const row=$('bend').appendChild(el('div','bend'));r.imgs.forEach(src=>{const im=el('img');im.src=src;im.alt='';im.loading='lazy';row.appendChild(im)})});
+
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(stage);resize();
+function tick(){
+  if(idle&&!calm&&sel<0)yaw+=.001;
+  dist+=(goal-dist)*.08;target.lerp(aim,.08);
+  const fit=Math.max(1,1.1/cam.aspect), w=stage.clientWidth, h=stage.clientHeight;
+  cam.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(dist*fit).add(target);cam.lookAt(target);
+  if(sel>=0&&w>760)cam.setViewOffset(w,h,170,0,w,h);else cam.clearViewOffset();
+  cam.updateMatrixWorld();
+  sprites.forEach(s=>{const u=s.userData;s.scale.setScalar(u.i===sel?.55:u.size);if(s.material.map)s.material.opacity=u.dim??1});
+  tags.forEach(([i,t])=>{tmp.fromArray(P[i].p);tmp.y-=.22;tmp.project(cam);
+    t.style.transform=`translate(-50%,0) translate(${(tmp.x+1)/2*w}px,${(1-tmp.y)/2*h}px)`;
+    t.style.opacity=tmp.z<1&&walk<0&&vis.has(i)?1:0});
+  R.render(scene,cam);requestAnimationFrame(tick)}
+
+const cv=R.domElement, ray=new THREE.Raycaster(), pointers=new Map();let moved=0,pinch=0;
+cv.onpointerdown=e=>{pointers.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId);moved=0;idle=false};
+cv.onpointermove=e=>{const last=pointers.get(e.pointerId);if(!last)return;const dx=e.clientX-last[0],dy=e.clientY-last[1];
+  pointers.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
+  if(pointers.size===2){const[a,b]=[...pointers.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)goal=Math.max(2,Math.min(14,goal*pinch/d));pinch=d;return}
+  yaw-=dx*.006;pitch=Math.max(-.2,Math.min(1.5,pitch+dy*.006))};
+cv.onpointerup=cv.onpointercancel=e=>{pointers.delete(e.pointerId);pinch=0;if(moved>6||e.type!=='pointerup')return;const b=cv.getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),cam);
+  const hit=ray.intersectObjects(sprites.filter(s=>s.visible))[0];select(hit?hit.object.userData.i:-1)};
+/* plain wheel scrolls the page until the map has been touched */
+cv.addEventListener('wheel',e=>{if(idle)return;e.preventDefault();goal=Math.max(2,Math.min(14,goal*Math.exp(e.deltaY*.001)))},{passive:false});
+refresh();tick();
+</script>
+</body>
+</html>
